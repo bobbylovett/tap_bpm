@@ -1,11 +1,15 @@
-const CACHE_NAME = "tap-bpm-v3";
+const CACHE_NAME = "tap-bpm-v4";
+const BASE = "/tap_bpm";
 const ASSETS = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest?v=3",
-  "./icon-192-v3.png",
-  "./icon-512-v3.png",
-  "./apple-touch-icon-180-v3.png"
+  BASE + "/",
+  BASE + "/index.html",
+  BASE + "/manifest.webmanifest?v=4",
+  BASE + "/icon-192-v4.png",
+  BASE + "/icon-512-v4.png",
+  BASE + "/apple-touch-icon-180-v4.png",
+  BASE + "/apple-touch-icon-167-v4.png",
+  BASE + "/apple-touch-icon-152-v4.png",
+  BASE + "/apple-touch-icon-120-v4.png"
 ];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
