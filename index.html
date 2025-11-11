@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#111111">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180-v3.png">
   <style>
     :root { color-scheme: light dark; }
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; margin: 0; background: #111; color: #eee; }
@@ -46,7 +46,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(console.warn);
+        navigator.serviceWorker.register('./sw.js?v=3').catch(console.warn);
       });
     }
     const latestEl = document.getElementById('latest');
@@ -64,46 +64,39 @@
     const RESET_TIMEOUT = 2.5;
     const MIN_INTERVAL  = 0.06;
     const savedMax = parseInt(localStorage.getItem('maxSamples') || '30', 10);
-    maxInput.value = clamp(savedMax, 1, 99);
+    maxInput.value = Math.max(1, Math.min(99, savedMax));
     updateAvgLabel();
-    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     function handleTap() {
       const now = performance.now() / 1000;
       if (lastTap === null) { lastTap = now; return; }
       const dt = now - lastTap;
-      if (dt > RESET_TIMEOUT) { intervals = []; latestBpm = null; latestEl.textContent = '—'; lastTap = now; return; }
-      if (dt < MIN_INTERVAL) { lastTap = now; return; }
+      if (dt > 2.5) { intervals = []; latestBpm = null; latestEl.textContent = '—'; lastTap = now; return; }
+      if (dt < 0.06) { lastTap = now; return; }
       intervals.push(dt);
-      const maxSamples = clamp(parseInt(maxInput.value || '30', 10), 1, 99);
-      if (intervals.length > maxSamples) intervals = intervals.slice(-maxSamples);
-      latestBpm = 60 / dt; latestEl.textContent = latestBpm.toFixed(1);
-      const sum = intervals.reduce((a,b)=>a+b, 0);
-      const avgInterval = sum / intervals.length;
-      avgBpm = 60 / avgInterval; avgEl.textContent = avgBpm.toFixed(1);
+      const n = Math.max(1, Math.min(99, parseInt(maxInput.value||'30',10)));
+      if (intervals.length > n) intervals = intervals.slice(-n);
+      latestBpm = 60/dt; latestEl.textContent = latestBpm.toFixed(1);
+      const sum = intervals.reduce((a,b)=>a+b,0);
+      const avgInterval = sum/intervals.length;
+      avgBpm = 60/avgInterval; avgEl.textContent = avgBpm.toFixed(1);
       lastTap = now;
     }
     function updateAvgLabel() {
-      const n = clamp(parseInt(maxInput.value || '30', 10), 1, 99);
-      labelEl.textContent = `Average BPM (last ≤ ${n})`;
+      const n = Math.max(1, Math.min(99, parseInt(maxInput.value||'30',10)));
+      document.getElementById('avgLabel').textContent = `Average BPM (last ≤ ${n})`;
     }
-    tapBtn.addEventListener('click', handleTap);
-    resetBtn.addEventListener('click', () => { lastTap = null; intervals = []; latestBpm = null; latestEl.textContent = '—'; });
-    maxInput.addEventListener('change', () => {
-      maxInput.value = clamp(parseInt(maxInput.value || '30', 10), 1, 99);
-      localStorage.setItem('maxSamples', maxInput.value);
-      if (intervals.length > parseInt(maxInput.value, 10)) intervals = intervals.slice(-parseInt(maxInput.value, 10));
+    document.getElementById('tapBtn').addEventListener('click', handleTap);
+    document.getElementById('resetBtn').addEventListener('click', ()=>{ lastTap=null; intervals=[]; latestBpm=null; latestEl.textContent='—'; });
+    document.getElementById('maxSamples').addEventListener('change', ()=>{
+      const n = Math.max(1, Math.min(99, parseInt(maxInput.value||'30',10)));
+      maxInput.value = n; localStorage.setItem('maxSamples', n);
+      if (intervals.length > n) intervals = intervals.slice(-n);
       updateAvgLabel();
-      if (intervals.length > 0) {
-        const sum = intervals.reduce((a,b)=>a+b, 0);
-        const avgInterval = sum / intervals.length;
-        avgBpm = 60 / avgInterval; avgEl.textContent = avgBpm.toFixed(1);
-      }
+      if (intervals.length>0){ const sum=intervals.reduce((a,b)=>a+b,0); const avgInterval=sum/intervals.length; avgBpm=60/avgInterval; avgEl.textContent=avgBpm.toFixed(1); }
     });
-    function addTapHandlers(el) {
-      el.addEventListener('click', handleTap);
-      el.addEventListener('touchstart', function(ev) { ev.preventDefault(); handleTap(); }, {passive:false});
-    }
-    addTapHandlers(document.body); addTapHandlers(app); addTapHandlers(tapArea);
+    ['click','touchstart'].forEach(evt=>{
+      document.body.addEventListener(evt,(e)=>{ if(evt==='touchstart'){e.preventDefault();} handleTap(); }, {passive:false});
+    });
   </script>
 </body>
 </html>
